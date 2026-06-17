@@ -32,38 +32,16 @@
    ================================================ */
 
 /* ------------------------------------------------
-   Fonts — loaded via @font-face (NOT @import).
-   custom.css is APPENDED to the end of remark.css, so a leading
-   `@import` would not be the first at-rule in the final stylesheet and
-   browsers would ignore it. @font-face is valid anywhere in a file, so
-   the fonts load reliably inside the comment iframe.
-   IBM Plex Sans is shipped by Google Fonts as a single variable woff2
-   covering the full 100–700 weight axis, so one @font-face serves all
-   weights we use (400/500/600/700).
+   Fonts — intentionally NOT loaded as webfonts.
+   Remark42 serves the comment iframe with a strict CSP header
+   (`font-src 'none'`), which blocks ALL @font-face fetches — gstatic
+   AND even self-hosted/same-origin fonts. So a webfont cannot be loaded
+   here without patching Remark42's CSP (not configurable via env).
+   The font-family stacks below still list 'IBM Plex Sans'/'IBM Plex Mono'
+   first, so visitors who have the font installed locally get the brand
+   font; everyone else falls back cleanly to system fonts (the prior
+   behaviour — the old @import never loaded either). No console errors.
    ------------------------------------------------ */
-@font-face {
-  font-family: 'IBM Plex Sans';
-  font-style: normal;
-  font-weight: 100 700;
-  font-display: swap;
-  src: url('https://fonts.gstatic.com/s/ibmplexsans/v23/zYXzKVElMYYaJe8bpLHnCwDKr932-G7dytD-Dmu1sxxcI4HwBQ.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url('https://fonts.gstatic.com/s/ibmplexmono/v20/-F63fjptAgt5VM-kVkqdyU8n5i0g0F9l.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'IBM Plex Mono';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('https://fonts.gstatic.com/s/ibmplexmono/v20/-F6qfjptAgt5VM-kVkqdyU8n3twJ8lJPheIV.woff2') format('woff2');
-}
 
 /* ================================================
    LAYER 1 — DURABLE VARIABLE THEMING (version-stable)
