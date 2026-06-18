@@ -1,523 +1,289 @@
 /* ================================================
    Remark42 Custom Styles — Dereferenced Theme
    Soft Neobrutalism Design System
+   ================================================
+
+   THEMING STRATEGY (read before editing):
+
+   Remark42's production build emits OBFUSCATED, hashed class names
+   (e.g. .F_A, .a_A, .Z_C) that change between releases. To stay durable
+   we theme in two layers:
+
+     1. CSS CUSTOM PROPERTIES (the bulk of the brand). These variable
+        names are part of Remark42's public theming surface and are
+        STABLE across versions. Every component reads its colors/fonts
+        from them, so overriding the variables retints the entire widget
+        without touching a single hashed class. We use `!important` on
+        these declarations because the built-in `:root .dark` selector
+        has higher specificity than a plain `:root` and would otherwise
+        win (it sets the default teal). `!important` is valid on custom
+        properties and makes our values win regardless of specificity.
+
+     2. HASHED-CLASS RULES (shape only — border / radius / shadow /
+        transform that variables cannot express). These are LOCKED to
+        Remark42 v1.16.1 (the version pinned in the Dockerfile). The
+        hashes WILL drift on a version bump — re-audit every selector in
+        the HASHED-CLASS section against the live build whenever the
+        Dockerfile tag changes:
+            curl -sS https://comments.akshaymanglik.com/web/remark.css
+
+   See the selector re-mapping table in the repo PR / commit message for
+   the old -> v1.16.1 hash mapping and the property evidence used.
    ================================================ */
 
-/* Import IBM Plex Sans font */
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
-
 /* ------------------------------------------------
-   CSS Variables Override
+   Fonts — intentionally NOT loaded as webfonts.
+   Remark42 serves the comment iframe with a strict CSP header
+   (`font-src 'none'`), which blocks ALL @font-face fetches — gstatic
+   AND even self-hosted/same-origin fonts. So a webfont cannot be loaded
+   here without patching Remark42's CSP (not configurable via env).
+   The font-family stacks below still list 'IBM Plex Sans'/'IBM Plex Mono'
+   first, so visitors who have the font installed locally get the brand
+   font; everyone else falls back cleanly to system fonts (the prior
+   behaviour — the old @import never loaded either). No console errors.
    ------------------------------------------------ */
-:root {
-  /* Primary colors — Crimson accent */
-  --primary-color: 220, 38, 38;
-  --primary-brighter-color: 185, 28, 28;
-  --primary-darker-color: 153, 27, 27;
 
-  /* Text colors */
-  --primary-text-color: 26, 26, 26;
-  --secondary-text-color: 74, 74, 74;
-  --secondary-darker-text-color: 107, 107, 107;
+/* ================================================
+   LAYER 1 — DURABLE VARIABLE THEMING (version-stable)
+   ================================================ */
 
-  /* Background */
-  --primary-background-color: 255, 255, 255;
-  --white-color: 255, 255, 255;
-  --black-color: 26, 26, 26;
+/* All brand colors. `!important` so these beat the built-in
+   `:root .dark` (higher-specificity) declarations. Values are
+   space/comma triplets where Remark42 wraps them in rgb()/rgba(). */
+:root,
+:root .dark {
+  /* Primary / accent — Crimson (#DC2626 / hover #B91C1C / #991B1B) */
+  --primary-color: 220, 38, 38 !important;
+  --primary-brighter-color: 185, 28, 28 !important;
+  --primary-darker-color: 153, 27, 27 !important;
 
-  /* Borders and lines */
-  --line-color: #E5E5E5;
-  --line-brighter-color: #D4D4D4;
+  /* Text — #1A1A1A / #4A4A4A / #6B6B6B */
+  --primary-text-color: 26, 26, 26 !important;
+  --secondary-text-color: 74, 74, 74 !important;
+  --secondary-darker-text-color: 107, 107, 107 !important;
 
-  /* Error colors */
-  --error-color: #B91C1C;
-  --error-background: rgba(185, 28, 28, 0.1);
+  /* Surfaces — white cards */
+  --primary-background-color: 255, 255, 255 !important;
+  --white-color: 255, 255, 255 !important;
+  --black-color: 26, 26, 26 !important;
 
-  /* Override teal colors to crimson */
-  --color9: #DC2626;
-  --color15: #DC2626;
-  --color33: #B91C1C;
-  --color40: rgba(220, 38, 38, 0.3);
-  --color42: rgba(220, 38, 38, 0.15);
-  --color43: rgba(220, 38, 38, 0.2);
-  --color47: rgba(220, 38, 38, 0.4);
-  --color48: rgba(220, 38, 38, 0.6);
+  /* Borders / hairlines */
+  --line-color: #E5E5E5 !important;
+  --line-brighter-color: #D4D4D4 !important;
+
+  /* Error — crimson family */
+  --error-color: #B91C1C !important;
+  --error-background: rgba(185, 28, 28, 0.1) !important;
+
+  /* Teal-palette overrides. The comment action buttons (Reply/Edit/etc.,
+     hashed .V_* family), sort/collapse links (.H_C, .G_E) and selection
+     highlight read these literal teal vars rather than --primary-color,
+     so they must be retinted to crimson here for full brand coverage. */
+  --color9: #DC2626 !important;   /* teal link/base -> crimson         */
+  --color15: #B91C1C !important;  /* teal active/filled -> crimson hov */
+  --color29: #DC2626 !important;  /* username/link teal -> crimson     */
+  --color33: #B91C1C !important;  /* teal hover -> crimson hover       */
+  --color40: rgba(220, 38, 38, 0.3) !important;
+  --color42: rgba(220, 38, 38, 0.2) !important;  /* text selection bg  */
+  --color43: rgba(220, 38, 38, 0.2) !important;
+  --color47: rgba(220, 38, 38, 0.4) !important;  /* focus ring         */
+  --color48: rgba(220, 38, 38, 0.6) !important;
 }
 
-/* ------------------------------------------------
-   Typography
-   ------------------------------------------------ */
+/* Typography — every Remark42 component uses `font-family: inherit`,
+   and the widget root is <body>, so overriding body cascades the brand
+   font to the entire iframe. This is the durable, version-proof hook
+   (v1.16.1 exposes no --font-family custom property). */
 body {
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-.root,
-.auth-panel,
-.comment,
-.comment__input,
-.comment-form,
-.comment-form__field,
-button,
-input,
-select,
-textarea {
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+/* Code / monospace inside rendered comment markdown. `.raw-content` is a
+   stable (non-hashed) selector applied to user content. */
+.raw-content code,
+.raw-content pre,
+.raw-content pre > code {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
 }
 
-/* ------------------------------------------------
-   Primary Button (Sign In) — Neobrutalist Style
-   ------------------------------------------------ */
-.C_A {
-  background-color: rgb(220, 38, 38) !important;
+/* ================================================
+   LAYER 2 — HASHED-CLASS RULES  (LOCKED TO v1.16.1)
+   Shape/border/shadow/transform only. Re-audit on version bump.
+   ================================================ */
+
+/* Primary button — "Sign In" / "Send".
+   v1.16.1: .F_A (full-width, background rgb(var(--primary-color)),
+   white text, button layout). Was .C_A / .comment-form__button_type_send. */
+.F_A {
   border: 1px solid #1A1A1A !important;
   border-radius: 6px !important;
   font-weight: 600 !important;
   transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease !important;
 }
 
-.C_A:hover {
-  background-color: rgb(185, 28, 28) !important;
+.F_A:hover {
   transform: translate(-2px, -2px) !important;
   box-shadow: 3px 3px 0 #1A1A1A !important;
 }
 
-.C_A:active {
+.F_A:active {
   transform: translate(0, 0) !important;
   box-shadow: none !important;
 }
 
-.C_A:focus {
+.F_A:focus {
   box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.4) !important;
   outline: none !important;
 }
 
-/* Dropdown button divider */
-.C_B:before {
+/* Dropdown-button divider (the vertical rule before the caret).
+   v1.16.1: .F_B:before. Was .C_B:before. */
+.F_B:before {
   border-left-color: rgba(255, 255, 255, 0.3) !important;
 }
 
-/* ------------------------------------------------
-   Secondary/Link Buttons (Reply, Pin, Edit, etc.)
-   Simple red text links with underline on hover
-   ------------------------------------------------ */
-.button_kind_link,
-.C_G,
-.C_H {
+/* Link-kind buttons — Reply / Edit / Preview / inline actions.
+   v1.16.1: .F_G (transparent bg, color rgb(var(--primary-color)),
+   width:auto). Was .button_kind_link / .C_G / .C_H /
+   .comment-form__button_type_preview. Rendered as flat red text links. */
+.F_G {
   background: transparent !important;
-  color: rgb(220, 38, 38) !important;
   border: none !important;
   border-radius: 0 !important;
-  padding: 0 !important;
-  font-size: inherit !important;
   font-weight: 600 !important;
   text-decoration: none !important;
   transition: none !important;
 }
 
-.button_kind_link:hover,
-.C_G:hover,
-.C_H:hover {
+.F_G:hover {
   background: transparent !important;
-  color: rgb(185, 28, 28) !important;
   text-decoration: underline !important;
   transform: none !important;
   box-shadow: none !important;
 }
 
-.button_kind_link:active,
-.C_G:active,
-.C_H:active {
-  transform: none !important;
-  box-shadow: none !important;
-}
-
-/* ------------------------------------------------
-   Form Input Fields
-   ------------------------------------------------ */
-.S_A,
-.comment-form__field,
-.N_M {
+/* Single-line text inputs — name / email / anonymous username.
+   v1.16.1: .a_A (white bg, line-color border, focus border, placeholder).
+   Was .S_A / .comment-form__field (single-line variant). */
+.a_A {
   border: 1px solid #1A1A1A !important;
   border-radius: 10px !important;
   background: #FFFFFF !important;
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
 
-.S_A:hover,
-.comment-form__field:hover,
-.N_M:hover {
+.a_A:hover {
   border-color: #1A1A1A !important;
 }
 
-.S_A:focus,
-.comment-form__field:focus,
-.N_M:focus {
+.a_A:focus {
   border-color: rgb(220, 38, 38) !important;
   box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2) !important;
   outline: none !important;
 }
 
-/* ------------------------------------------------
-   Comment Form Container
-   ------------------------------------------------ */
-.comment-form {
+/* Error-state input — invalid field.
+   v1.16.1: .a_B (border-color var(--error-color) on base/focus/hover).
+   Was .S_B. */
+.a_B,
+.a_B:focus,
+.a_B:hover {
+  border-color: #B91C1C !important;
+  box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.2) !important;
+}
+
+/* Comment textarea — the main write box.
+   v1.16.1: .K_F (resize, --height, focus box-shadow, .K_P dark variant).
+   Was .comment-form__field / .N_M. */
+.K_F {
+  border: 1px solid #1A1A1A !important;
   border-radius: 10px !important;
-  border: none !important;
   background: #FFFFFF !important;
 }
 
-.comment-form_theme_light {
-  background: #FFFFFF !important;
-  border: none !important;
+.K_F:focus {
+  border-color: rgb(220, 38, 38) !important;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2) !important;
+  outline: none !important;
 }
 
-.comment-form_theme_light .comment-form__actions {
-  background: #FFFFFF !important;
-}
-
-.comment-form_theme_light .comment-form__control-panel {
-  background-color: #FFFFFF !important;
-}
-
-.comment-form_theme_light .comment-form__field {
-  background: #FFFFFF !important;
-  color: #1A1A1A !important;
-}
-
-/* Preview area */
-.comment-form_theme_light .comment-form__preview {
-  background: #FFFFFF !important;
-  border-color: #E5E5E5 !important;
-  color: #1A1A1A !important;
-}
-
-.comment-form_theme_light .comment-form__preview-wrapper {
-  background: #FFFFFF !important;
-}
-
-/* Send button - Red bg, White text, EXACT same style as Sign In */
-.comment-form__button_type_send {
-  background: rgb(220, 38, 38) !important;
-  border: 1px solid #1A1A1A !important;
+/* Form error message banner.
+   v1.16.1: .S_P (var(--error-background) bg + var(--error-color) text).
+   Was .comment-form__error / .N_P. (Colors come from the error vars in
+   Layer 1; this only adds a touch of shape.) */
+.S_P {
   border-radius: 6px !important;
-  color: #FFFFFF !important;
-  font-weight: 600 !important;
-  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease !important;
 }
 
-.comment-form__button_type_send:hover {
-  background: rgb(185, 28, 28) !important;
-  transform: translate(-2px, -2px) !important;
-  box-shadow: 3px 3px 0 #1A1A1A !important;
-}
-
-.comment-form__button_type_send:active {
-  transform: translate(0, 0) !important;
-  box-shadow: none !important;
-}
-
-.comment-form__button_type_send:focus {
-  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.4) !important;
-}
-
-/* Preview button - White bg, Red text, EXACT same style as Sign In (white variant) */
-.comment-form__button_type_preview {
-  background: #FFFFFF !important;
-  border: 1px solid #1A1A1A !important;
-  border-radius: 6px !important;
-  color: rgb(220, 38, 38) !important;
-  font-weight: 600 !important;
-  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease !important;
-}
-
-.comment-form__button_type_preview:hover {
-  transform: translate(-2px, -2px) !important;
-  box-shadow: 3px 3px 0 #1A1A1A !important;
-}
-
-.comment-form__button_type_preview:active {
-  transform: translate(0, 0) !important;
-  box-shadow: none !important;
-}
-
-.comment-form__button_type_preview:focus {
-  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.4) !important;
-}
-
-/* Toolbar icons */
-.comment-form__toolbar-item {
-  color: #4A4A4A !important;
-}
-
-.comment-form__toolbar-item:hover {
-  color: rgb(220, 38, 38) !important;
-}
-
-/* ------------------------------------------------
-   Links
-   ------------------------------------------------ */
-a {
-  color: rgb(220, 38, 38) !important;
-  text-decoration: none !important;
-}
-
-a:hover {
-  color: rgb(185, 28, 28) !important;
-}
-
-/* RSS and markdown links - simple text with underline on hover */
-.comment-form__rss-link,
-.comment-form__markdown-link,
-.comment-form__rss-dropdown__link {
-  color: rgb(220, 38, 38) !important;
-  font-weight: 600 !important;
-  text-decoration: none !important;
-  background: transparent !important;
-  border: none !important;
-  padding: 0 !important;
-}
-
-.comment-form__rss-link:hover,
-.comment-form__markdown-link:hover,
-.comment-form__rss-dropdown__link:hover {
-  color: rgb(185, 28, 28) !important;
-  text-decoration: underline !important;
-}
-
-/* ------------------------------------------------
-   Auth Panel (OAuth providers)
-   ------------------------------------------------ */
-.R_C {
+/* OAuth circular provider button (Google/GitHub/etc. icon-only).
+   v1.16.1: .Z_C (border-radius:50%, line-color border, hover transform).
+   Was .R_C. */
+.Z_C {
   border: 1px solid #1A1A1A !important;
   border-radius: 50% !important;
   transition: transform 0.1s ease, box-shadow 0.1s ease !important;
 }
 
-.R_C:hover {
+.Z_C:hover {
   border-color: #1A1A1A !important;
   transform: translate(-2px, -2px) scale(1) !important;
   box-shadow: 2px 2px 0 #1A1A1A !important;
 }
 
-.R_C:focus {
+.Z_C:focus {
   border-color: #1A1A1A !important;
   box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.3) !important;
 }
 
-/* Provider buttons with text */
-.R_D,
-.R_E {
+/* OAuth provider buttons WITH text label.
+   v1.16.1: .Z_D / .Z_E (border-radius:6px, padding, data-provider-name).
+   Was .R_D / .R_E. */
+.Z_D,
+.Z_E {
   border: 1px solid #1A1A1A !important;
   border-radius: 6px !important;
 }
 
-.R_D:hover,
-.R_E:hover {
+.Z_D:hover,
+.Z_E:hover {
   transform: translate(-2px, -2px) scale(1) !important;
   box-shadow: 2px 2px 0 #1A1A1A !important;
 }
 
-/* ------------------------------------------------
-   Comments Thread
-   ------------------------------------------------ */
-.thread__collapse:after {
-  border-left-color: #E5E5E5 !important;
+/* Dropdown / popover panels (sort menu, RSS dropdown, picker).
+   v1.16.1: .S_C (white bg, big drop shadow) and .P_A (white bg, line
+   border, small shadow). Was .dropdown__content / .M_A. */
+.S_C,
+.P_A {
+  border: 1px solid #1A1A1A !important;
+  border-radius: 6px !important;
+  box-shadow: 3px 3px 0 rgba(26, 26, 26, 0.1) !important;
 }
 
-.thread__collapse:hover:after {
-  border-left: 3px solid rgb(220, 38, 38) !important;
-}
+/* ================================================
+   STABLE (non-hashed) selectors — user content & preloader
+   These names are NOT obfuscated by the build; safe across versions.
+   ================================================ */
 
-.thread_theme_dark .thread__collapse:hover:after {
-  border-color: rgb(220, 38, 38) !important;
-}
-
-/* Collapse button */
-.thread__collapse_collapsed {
-  border-color: #1A1A1A !important;
-}
-
-/* ------------------------------------------------
-   Comment Styling
-   ------------------------------------------------ */
-.comment {
-  border-left: 2px solid #E5E5E5 !important;
-}
-
-.comment:hover {
-  border-left-color: rgb(220, 38, 38) !important;
-}
-
-/* Comment text */
-.comment__text,
+/* Rendered comment body text. */
 .raw-content {
   font-size: 15px !important;
   line-height: 1.6 !important;
-  color: #1A1A1A !important;
 }
 
-/* Username styling - IBM Plex Sans, black color */
-.comment__username,
-.auth-panel__username,
-.settings__username,
-.E_A {
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
-  color: #1A1A1A !important;
-  font-weight: 600 !important;
-}
-
-/* Comment actions */
-.comment__action,
-.comment__action-link {
-  color: #6B6B6B !important;
-}
-
-.comment__action:hover,
-.comment__action-link:hover {
+/* Links inside rendered comments. */
+.raw-content a {
   color: rgb(220, 38, 38) !important;
+  text-decoration: none !important;
 }
 
-/* ------------------------------------------------
-   Dropdowns
-   ------------------------------------------------ */
-.dropdown__content {
-  border: 1px solid #1A1A1A !important;
-  border-radius: 6px !important;
-  box-shadow: 3px 3px 0 rgba(26, 26, 26, 0.1) !important;
-}
-
-.dropdown_theme_light .dropdown__content {
-  background-color: #FFFFFF !important;
-}
-
-/* Menu items */
-.M_A {
-  border: 1px solid #1A1A1A !important;
-  border-radius: 6px !important;
-  box-shadow: 3px 3px 0 rgba(26, 26, 26, 0.1) !important;
-}
-
-.M_C:hover,
-.M_C[aria-selected=true] {
-  background-color: rgb(220, 38, 38) !important;
-  color: #FFFFFF !important;
-}
-
-/* ------------------------------------------------
-   Root & Copyright
-   ------------------------------------------------ */
-.root_theme_light {
-  color: #1A1A1A !important;
-}
-
-.root_theme_light .root__copyright,
-.root_theme_light .root__copyright-link {
-  color: #6B6B6B !important;
-}
-
-.root_theme_light .root__pinned-comment {
-  border-bottom-color: #E5E5E5 !important;
-}
-
-.root_theme_light .root__pinned-comments {
-  background: #FFFFFF !important;
-}
-
-/* Selection color */
-.root::-moz-selection,
-.root::selection {
-  background: rgba(220, 38, 38, 0.2) !important;
-}
-
-/* ------------------------------------------------
-   Preloader
-   ------------------------------------------------ */
-.preloader,
-.preloader_view_iframe {
-  color: rgb(220, 38, 38) !important;
-}
-
-/* ------------------------------------------------
-   Settings Panel
-   ------------------------------------------------ */
-.settings__action {
-  color: rgb(220, 38, 38) !important;
-}
-
-.settings__action:hover {
+.raw-content a:hover {
   color: rgb(185, 28, 28) !important;
+  text-decoration: underline !important;
 }
 
-/* ------------------------------------------------
-   User Avatar
-   ------------------------------------------------ */
-.G_B {
-  border: 1px solid rgba(220, 38, 38, 0.3) !important;
-}
-
-/* ------------------------------------------------
-   Focus States (Accessibility)
-   ------------------------------------------------ */
-button:focus,
-.button:focus {
-  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.4) !important;
-  outline: none !important;
-}
-
-/* ------------------------------------------------
-   Error States
-   ------------------------------------------------ */
-.S_B,
-.S_B:focus,
-.S_B:hover {
-  border-color: #B91C1C !important;
-  box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.2) !important;
-}
-
-.comment-form__error,
-.N_P {
-  background-color: rgba(185, 28, 28, 0.1) !important;
-  color: #B91C1C !important;
-}
-
-/* ------------------------------------------------
-   Anonymous Login Form
-   ------------------------------------------------ */
-.N_C {
-  background-color: #FFFFFF !important;
-  border: 1px solid #1A1A1A !important;
-  border-radius: 10px !important;
-  box-shadow: 4px 4px 0 rgba(26, 26, 26, 0.1) !important;
-}
-
-.N_D {
-  color: #4A4A4A !important;
-}
-
-.N_E:before {
-  border-top-color: #E5E5E5 !important;
-}
-
-.N_E:after {
-  background-color: #FFFFFF !important;
-  color: #6B6B6B !important;
-}
-
-/* Tab selection */
-.N_H:checked + .N_G {
-  background-color: rgba(220, 38, 38, 0.1) !important;
+/* Loading spinner uses --color6 (white) by default; tint to brand. */
+.preloader {
   color: rgb(220, 38, 38) !important;
-}
-
-/* ------------------------------------------------
-   Sort Dropdown
-   ------------------------------------------------ */
-.H_B {
-  color: #4A4A4A !important;
-}
-
-.H_B:hover {
-  color: #1A1A1A !important;
 }
